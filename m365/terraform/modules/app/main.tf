@@ -142,14 +142,11 @@ resource "azuread_application_certificate" "app_cert" {
   start_date     = azurerm_key_vault_certificate.cert.certificate_attribute[0].not_before
 }
 
-data "azurerm_key_vault_certificate_data" "scuba_cert_data" {
-  name         = azurerm_key_vault_certificate.cert.name
-  key_vault_id = azurerm_key_vault.vault.id
-}
-
-# Write the cert to a file if it needs to be manually added to the app
+# Write the public certificate (no private key) to a file so it can be manually added to an app
+# (needed when create_app=false, or when using secondary_app_info).
 resource "local_file" "scuba_pem_file" {
-  content  = data.azurerm_key_vault_certificate_data.scuba_cert_data.pem
-  filename = "${path.cwd}/${var.app_name}.pem"
+  content         = "-----BEGIN CERTIFICATE-----\n${join("\n", regexall(".{1,64}", azurerm_key_vault_certificate.cert.certificate_data_base64))}\n-----END CERTIFICATE-----\n"
+  filename        = "${path.cwd}/${var.app_name}.pem"
+  file_permission = "0644"
 }
 
