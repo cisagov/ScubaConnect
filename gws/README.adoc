@@ -59,7 +59,7 @@ This is used for authenticating and interacting with your GCP environment
 ... `contact_emails` — list of email addresses to notify on failures
 .. (Optional) Create a `tenants/` directory (already present in the example) and add tenant configuration YAML files (see <<onboard>>). If you skip this, you can upload tenant configs directly to GCS later.
 .. Review optional module inputs listed at <<terraform-variables>>. To set any, add them to the block in `main.tf` below the existing variables.
-.. (Optional, but recommended) Uncomment and configure the `backend "gcs"` block in `provider.tf` to store Terraform state remotely. See https://developer.hashicorp.com/terraform/language/backend/gcs[Terraform GCS backend documentation].
+.. (Optional, but recommended) Uncomment and configure the `backend "gcs"` block in `provider.tf` to store Terraform state remotely. See https://developer.hashicorp.com/terraform/language/backend/gcs[Terraform GCS backend documentation]. Terraform state contains sensitive values (e.g., storage account access keys), so restrict access to it wherever it is stored.
 
 . **Deploy the infrastructure**
 .. Run `terraform init` in your deployment directory (only needed once, or when providers are updated)
