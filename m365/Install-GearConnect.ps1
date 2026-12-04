@@ -377,7 +377,8 @@ $SecurityGroupName = "ScubaConnectSecurityGroup"
 $GroupUri = "$($Cloud.Graph)/v1.0/groups"
 $SecGroup = (Invoke-Api -Uri "$($GroupUri)?`$top=1&`$filter=$([Uri]::EscapeDataString("displayName eq '$SecurityGroupName'"))" -Token $GraphToken).value |
 	Select-Object -First 1
-if ($null -eq $SecGroup) {
+$GroupCreated = $null -eq $SecGroup
+if ($GroupCreated) {
 	$GroupParams = @{
 		displayName     = $SecurityGroupName
 		description     = "Grants ScubaConnect read-only access to Power BI admin APIs"
@@ -423,6 +424,8 @@ try {
 		Write-Done "Power BI setting is already enabled for $SecurityGroupName"
 	}
 	else {
+		# Drop entries for a previous ScubaConnectSecurityGroup (e.g. deleted and recreated); Power BI rejects stale IDs
+		$Groups = @($Groups | Where-Object { $_.name -ne $SecurityGroupName -or $_.graphId -eq $SecGroup.id })
 		if ($Groups.graphId -notcontains $SecGroup.id) {
 			$Groups += [PSCustomObject]@{ graphId = $SecGroup.id; name = $SecurityGroupName }
 		}
@@ -431,7 +434,21 @@ try {
 		foreach ($Property in "excludedSecurityGroups", "properties", "delegateToCapacity", "delegateToDomain", "delegateToWorkspace") {
 			if ($Setting -and $null -ne $Setting.$Property) { $Update[$Property] = $Setting.$Property }
 		}
-		$null = Invoke-Api -Method Post -Uri "$($Cloud.PowerBI)/v1/admin/tenantsettings/$SettingName/update" -Token $PowerBIToken -Body $Update
+		$UpdateUri = "$($Cloud.PowerBI)/v1/admin/tenantsettings/$SettingName/update"
+		# Power BI rejects a just-created group (BadRequest) until it syncs from Entra, so retry for ~5 minutes
+		$Attempt = 0
+		while ($true) {
+			try {
+				$null = Invoke-Api -Method Post -Uri $UpdateUri -Token $PowerBIToken -Body $Update
+				break
+			}
+			catch {
+				$Attempt++
+				if (-not $GroupCreated -or "$_" -notlike "*BadRequest*" -or $Attempt -ge 30) { throw }
+				if ($Attempt -eq 1) { Write-Note "Waiting for the new security group to reach Power BI (can take a few minutes)..." }
+				Start-Sleep -Seconds 10
+			}
+		}
 		Write-Done "Enabled 'Service principals can access read-only admin APIs' for $SecurityGroupName"
 		Write-Note $PropagationNote
 	}
