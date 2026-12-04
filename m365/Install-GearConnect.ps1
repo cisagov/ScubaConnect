@@ -211,7 +211,26 @@ function Get-GearToken([string]$ClientId, [string]$Scope) {
 					if ($Received.state -eq $State) {
 						$Params = $Received
 						$Status = "200 OK"
-						$Html = "<html><body><p>Sign-in finished. You can close this tab and return to PowerShell.</p></body></html>"
+						$Title, $Detail = if ($Received.error) {
+							"Sign-in failed", "Return to PowerShell for details."
+						}
+						else {
+							"Sign-in complete", "You can close this tab and return to PowerShell."
+						}
+						# Browsers usually block window.close() for tabs they didn't open from script; the message covers that case
+						$Html = @"
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>ScubaConnect: $Title</title>
+<style>
+body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: #f3f4f6; color: #1f2937;
+  display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+.card { background: #fff; padding: 2rem 3rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.1); text-align: center; }
+h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+p { margin: 0; color: #4b5563; }
+</style></head>
+<body><div class="card"><h1>ScubaConnect: $Title</h1><p>$Detail</p></div>
+<script>window.close()</script></body></html>
+"@
 					}
 					else {
 						$Status = "404 Not Found"
