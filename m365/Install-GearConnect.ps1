@@ -16,10 +16,9 @@ Valid values include "commercial", "gcc", or "gcchigh".
 - For M365 tenants with E3/E5 licenses enter the value **"commercial"**.
 - For M365 Government Commercial Cloud tenants with G3/G5 licenses enter the value **"gcc"**.
 - For M365 Government Commercial Cloud High tenants enter the value **"gcchigh"**.
-Default value is 'gcc'.
 
 .Example
-Install-GearConnect -AppID xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+Install-GearConnect -AppID xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx -M365Environment gcc
 Registers the ScubaConnect multi-tenant application for a GCC tenant.
 
 .Example
@@ -42,11 +41,11 @@ param (
 	[string]
 	$AppID,
 
-	[Parameter(Mandatory = $false)]
+	[Parameter(Mandatory = $true)]
 	[ValidateSet("commercial", "gcc", "gcchigh", IgnoreCase = $false)]
 	[ValidateNotNullOrEmpty()]
 	[string]
-	$M365Environment = "gcc"
+	$M365Environment
 )
 
 #Requires -Version 5.1
