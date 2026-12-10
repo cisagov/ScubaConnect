@@ -39,6 +39,26 @@ variable "container_memory_gb" {
   description = "Number of GB of memory to allocate for the container"
 }
 
+variable "task_timeout_seconds" {
+  type        = number
+  default     = 3600
+  description = "Maximum runtime in seconds of the Cloud Run job across all tenants"
+  validation {
+    condition     = var.task_timeout_seconds > 0
+    error_message = "task_timeout_seconds must be greater than 0."
+  }
+}
+
+variable "tenant_timeout_seconds" {
+  type        = number
+  default     = 600
+  description = "Maximum runtime in seconds for ScubaGoggles on a single tenant before it is stopped and the next tenant is run. 0 disables the per-tenant timeout"
+  validation {
+    condition     = var.tenant_timeout_seconds >= 0
+    error_message = "tenant_timeout_seconds must be 0 (disabled) or greater."
+  }
+}
+
 variable "input_bucket" {
   type        = string
   description = "Pre-existing bucket name to read tenant config files from containing `adhoc` and `scheduled` directories. If null, will create a bucket and upload local files"

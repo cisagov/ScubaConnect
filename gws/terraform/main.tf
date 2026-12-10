@@ -70,6 +70,7 @@ resource "google_cloud_run_v2_job" "scuba_runner" {
     template {
       service_account = google_service_account.scuba_runner_service_account.email
       max_retries     = 0
+      timeout         = "${var.task_timeout_seconds}s"
       containers {
         image = "${data.google_client_config.this.region}-docker.pkg.dev/${data.google_client_config.this.project}/${google_artifact_registry_repository.ghcr_remote_repo.repository_id}/${var.container_image}"
         resources {
@@ -102,6 +103,10 @@ resource "google_cloud_run_v2_job" "scuba_runner" {
           name  = "RUN_TYPE"
           value = "adhoc" # cloud scheduler overrides this to scheduled
         }
+        env {
+          name  = "TENANT_TIMEOUT_SECONDS"
+          value = var.tenant_timeout_seconds
+        }
       }
     }
   }
@@ -110,6 +115,10 @@ resource "google_cloud_run_v2_job" "scuba_runner" {
     precondition {
       condition     = var.create_output_bucket || length(var.extra_output_buckets) > 0
       error_message = "At least one output bucket is required. Enable create_output_bucket or provide extra_output_buckets."
+    }
+    precondition {
+      condition     = var.tenant_timeout_seconds < var.task_timeout_seconds
+      error_message = "tenant_timeout_seconds must be less than task_timeout_seconds."
     }
   }
 
