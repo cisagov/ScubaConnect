@@ -17,7 +17,7 @@ CONTAINER_VERSION = os.environ.get('CONTAINER_VERSION', 'unknown')
 CONNECT_TERRAFORM_VERSION = os.environ.get('CONNECT_TERRAFORM_VERSION', 'unknown')
 INPUT_BUCKET = os.environ.get('INPUT_BUCKET')
 OUTPUT_ALL_FILES = os.environ.get('OUTPUT_ALL_FILES', "false").lower() == "true"
-TENANT_TIMEOUT_SECONDS = int(os.environ.get('TENANT_TIMEOUT_SECONDS', '600'))  # 0 disables
+TENANT_TIMEOUT_SECONDS = int(os.environ.get('TENANT_TIMEOUT_SECONDS', '300'))  # 0 disables
 SCUBA_GWS_ARGS = '--outputpath output/{} --config {} --usemetadataserverauth --quiet'
 
 # Log to stdout so nothing is lost if the job is killed (Cloud Run Jobs would otherwise get the background API handler)
