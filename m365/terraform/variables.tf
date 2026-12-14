@@ -93,7 +93,7 @@ variable "prefix_override" {
   default     = null
   type        = string
   description = "Prefix for resource names. If null, one will be generated from app_name"
-    validation {
+  validation {
     condition     = var.prefix_override == null || (length(var.prefix_override) <= 17 && length(var.prefix_override) > 1)
     error_message = "Prefix override cannot exceed 17 characters due to resource name limits"
   }

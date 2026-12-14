@@ -12,8 +12,8 @@ data "azuread_client_config" "current" {}
 data "azurerm_client_config" "current" {}
 
 locals {
-  name                          = var.prefix_override != null ? var.prefix_override : replace(lower(var.app_name), " ", "-")
-  connect_terraform_version     = fileexists("${path.module}/VERSION") ? trimspace(file("${path.module}/VERSION")) : "dev"
+  name                      = var.prefix_override != null ? var.prefix_override : replace(lower(var.app_name), " ", "-")
+  connect_terraform_version = fileexists("${path.module}/VERSION") ? trimspace(file("${path.module}/VERSION")) : "dev"
 }
 
 resource "azurerm_log_analytics_workspace" "monitor_law" {

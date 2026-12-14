@@ -70,11 +70,11 @@ resource "azurerm_storage_container" "input" {
 }
 
 resource "azurerm_storage_blob" "keep_files" {
-  for_each               = toset([for l in local.container_types : l if var.input_storage_container_url == null])
-  name                   = "${each.key}/.keep"
+  for_each             = toset([for l in local.container_types : l if var.input_storage_container_url == null])
+  name                 = "${each.key}/.keep"
   storage_container_id = azurerm_storage_container.input[0].id
-  type                   = "Block"
-  source_content         = "File used for keeping directory structure in absence of config files"
+  type                 = "Block"
+  source_content       = "File used for keeping directory structure in absence of config files"
 
   lifecycle {
     ignore_changes = [
@@ -88,11 +88,11 @@ resource "azurerm_storage_blob" "keep_files" {
 
 # Blobs containing configuration for each tenant
 resource "azurerm_storage_blob" "tenants" {
-  for_each               = { for typeFile in setproduct(local.container_types, fileset(var.tenants_dir_path, "*")) : "${typeFile[0]}/${typeFile[1]}" => typeFile[1] if var.input_storage_container_url == null }
-  name                   = each.key
+  for_each             = { for typeFile in setproduct(local.container_types, fileset(var.tenants_dir_path, "*")) : "${typeFile[0]}/${typeFile[1]}" => typeFile[1] if var.input_storage_container_url == null }
+  name                 = each.key
   storage_container_id = azurerm_storage_container.input[0].id
-  type                   = "Block"
-  source                 = "${var.tenants_dir_path}/${each.value}"
+  type                 = "Block"
+  source               = "${var.tenants_dir_path}/${each.value}"
 
   lifecycle {
     ignore_changes = [
@@ -105,12 +105,12 @@ resource "azurerm_storage_blob" "tenants" {
 
 locals {
   input_storage_container_url = var.input_storage_container_url == null ? "${azurerm_storage_account.storage[0].primary_blob_endpoint}${azurerm_storage_container.input[0].name}" : var.input_storage_container_url
-  
+
   output_storage_container_urls = concat(
     var.create_output_storage ? ["${azurerm_storage_account.storage[0].primary_blob_endpoint}${azurerm_storage_container.output[0].name}"] : [],
     var.extra_output_container_urls
   )
-  
+
   output_storage_container_sas_tokens = concat(
     var.create_output_storage ? [""] : [],
     length(var.extra_output_container_sas_tokens) > 0 ? var.extra_output_container_sas_tokens : [for _ in var.extra_output_container_urls : ""]
