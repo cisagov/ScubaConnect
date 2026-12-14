@@ -156,6 +156,15 @@ variable "extra_output_container_sas_tokens" {
   }
 }
 
+variable "storage_shared_key_enabled" {
+  default     = true
+  type        = bool
+  description = <<-EOT
+    If true, shared key (account key) access is allowed on the created storage account.
+    ScubaConnect does not require shared keys. If false, users accessing storage (e.g., uploading configs, Power BI) must use Entra ID with an appropriate Storage Blob Data role
+  EOT
+}
+
 variable "tenants_dir_path" {
   default     = "./tenants"
   type        = string

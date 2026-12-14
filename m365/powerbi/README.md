@@ -76,6 +76,7 @@ Ensure the following requirements are met before proceeding to avoid setup issue
       - Select your data source and click **Edit Permissions**.
       - Under **Credentials**, click **Edit**.
         - Choose **Account key** (found in your Azure portal under **Security + Networking** > **Access Keys**).
+          > [!NOTE] If shared key access is disabled on the storage account, choose **Organizational account** instead and sign in with an account that has the **Storage Blob Data Reader** role on the storage account.
         - Set Privacy level to **Organizational**.
       - Click **Save**.
    5. Click **Refresh** (next to **Transform data**) to verify the report updates with your data.
@@ -123,7 +124,7 @@ Follow the [General Setup Steps](#general-setup-steps) above, then:
        - **Domain:** `blob.core.windows.net`
        - **Authentication Method:** `oauth`
        - **Privacy Level:** `Organizational`
-       > **Note:** If OAuth does not work as the authentication method, select **key** and enter the key from your storage account.
+        > **Note:** If OAuth does not work as the authentication method, select **key** and enter the key from your storage account. This is not available if shared key access is disabled on the storage account; OAuth requires the signed-in account to have the **Storage Blob Data Reader** role.
    - From your workspace, select the appropriate Semantic model and select the **...** then **Settings**.
      - Select the hyperlink labeled **View semantic model**.
      - Under **Lineage**, select **Open workspace Lineage**.

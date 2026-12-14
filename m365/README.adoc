@@ -129,6 +129,8 @@ For each container, either:
 2. Provide a corresponding SAS token in extra_output_container_sas_tokens (matched by list index)
 `extra_output_container_sas_tokens` (list(string)) [default=[]]::: Optional SAS tokens for extra output containers. Must match the order of extra_output_container_urls.
 Use empty string "" for containers that use service principal authentication.
+`storage_shared_key_enabled` (bool) [default=True]::: If true, shared key (account key) access is allowed on the created storage account.
+ScubaConnect does not require shared keys. If false, users accessing storage (e.g., uploading configs, Power BI) must use Entra ID with an appropriate Storage Blob Data role
 `tenants_dir_path` (string) [default=./tenants]::: Relative path to directory containing tenant configuration files in yaml
 `container_registry` (object) [default=None]::: Credentials for logging into registry with container image
 `container_image` (string) [default=ghcr.io/cisagov/scubaconnect-m365:latest]::: Docker image to use for running ScubaGear.
@@ -153,6 +155,8 @@ It will perform the following steps (note that the required permissions/roles co
 
 Once completed, upload a ScubaGear configuration file to the `input_storage_container_url` named `<tenant_fqdn>.yaml` (e.g., `myorg.onmicrosoft.com.yaml`).
 You may upload the file directly to Azure Storage, or place it in your deployment directory's `tenants/` folder and run `terraform apply`.
+If shared key access is disabled on the storage account (see `storage_shared_key_enabled`), uploading directly requires a Storage Blob Data Contributor role assignment and Entra ID authentication (e.g., `--auth-mode login` with `az storage blob upload`).
+The identity that runs Terraform is granted this role automatically.
 Refer to the https://github.com/cisagov/ScubaGear/blob/main/docs/configuration/configuration.md#scuba-compliance-use[ScubaGear Configuration File documentation] for details on creating the configuration file.
 
 Repeat these steps for each tenant in a multi-tenant architecture.

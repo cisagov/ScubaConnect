@@ -72,6 +72,7 @@ module "container" {
   extra_output_container_urls       = var.extra_output_container_urls
   extra_output_container_sas_tokens = var.extra_output_container_sas_tokens
   output_all_files                  = var.output_all_files
+  storage_shared_key_enabled        = var.storage_shared_key_enabled
   input_storage_container_url       = var.input_storage_container_url
   contact_emails                    = var.contact_emails
   log_analytics_workspace           = azurerm_log_analytics_workspace.monitor_law
