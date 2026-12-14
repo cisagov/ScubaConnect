@@ -43,6 +43,24 @@ Before deploying GearConnect, the following will need to be installed on your ma
 
 It is expected that this code is deployed by a user with administrator privledges. 
 
+[#environment-requirements]
+==== Environment Requirements
+
+Permissions::
+The identity running Terraform must be able to create role assignments (e.g., `Owner` or `User Access Administrator`).
+Terraform grants itself `Key Vault Administrator` on the created Key Vault and `Storage Blob Data Contributor` on the created storage account.
+
+Network access::
+Terraform reads and writes Key Vault and Azure Storage directly, so the machine running Terraform must be able to reach:
+* `<vault-name>.vault.azure.net` (`<vault-name>.vault.usgovcloudapi.net` for GCC High)
+* `<account-name>.blob.core.windows.net` (`<account-name>.blob.core.usgovcloudapi.net` for GCC High)
++
+If `vnet` is set, network access to these resources is denied by default and allowed from the container subnet and `allowed_access_ip_list`, so the IP of the machine running Terraform must be included in `allowed_access_ip_list`.
+
+Storage shared key access::
+Set `storage_use_azuread = true` in the `azurerm` provider block (included in the example `provider.tf`) so Terraform uses Entra ID rather than account keys.
+If shared key access is disabled on storage accounts by policy, also set `storage_shared_key_enabled = false`.
+
 [#deploy]
 === Deploying with Terraform
 
@@ -54,6 +72,7 @@ It is expected that this code is deployed by a user with administrator privledge
 .. This will be your working directory where you customize and run Terraform
 
 . **Configure your deployment**
+.. Review <<environment-requirements>> if deploying in an environment with Azure Policy or network restrictions
 .. Edit `provider.tf` and set:
 ... `subscription_id` — your Azure Subscription ID (find with `az account show`)
 ... `environment` — use `"public"` for commercial/GCC, or `"usgovernment"` for GCC High (set in both provider blocks)
