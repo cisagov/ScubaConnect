@@ -49,6 +49,7 @@ It is expected that this code is deployed by a user with administrator privledge
 Permissions::
 The identity running Terraform must be able to create role assignments (e.g., `Owner` or `User Access Administrator`).
 Terraform grants itself `Key Vault Administrator` on the created Key Vault and `Storage Blob Data Contributor` on the created storage account.
+If a 403 occurs shortly after role assignments are created, wait a few minutes and run `terraform apply` again.
 
 Network access::
 Terraform reads and writes Key Vault and Azure Storage directly, so the machine running Terraform must be able to reach:

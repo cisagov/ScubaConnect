@@ -41,6 +41,12 @@ resource "azurerm_role_assignment" "deployer_kv_role" {
   principal_id         = data.azurerm_client_config.current.object_id
 }
 
+# Role assignments take time to propagate to the Key Vault data plane
+resource "time_sleep" "kv_role_propagation" {
+  create_duration = "60s"
+  depends_on      = [azurerm_role_assignment.deployer_kv_role]
+}
+
 resource "azurerm_key_vault_certificate_contacts" "contacts" {
   key_vault_id = azurerm_key_vault.vault.id
 
@@ -51,7 +57,7 @@ resource "azurerm_key_vault_certificate_contacts" "contacts" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.deployer_kv_role]
+  depends_on = [time_sleep.kv_role_propagation]
 }
 
 # note this requires terraform to be run regularly
@@ -105,7 +111,7 @@ resource "azurerm_key_vault_certificate" "cert" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.deployer_kv_role]
+  depends_on = [time_sleep.kv_role_propagation]
 }
 
 // note: if terraform isn't creating the app, a user must manually add the cert to the app
