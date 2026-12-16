@@ -17,6 +17,7 @@ CONTAINER_VERSION = os.environ.get('CONTAINER_VERSION', 'unknown')
 CONNECT_TERRAFORM_VERSION = os.environ.get('CONNECT_TERRAFORM_VERSION', 'unknown')
 INPUT_BUCKET = os.environ.get('INPUT_BUCKET')
 OUTPUT_ALL_FILES = os.environ.get('OUTPUT_ALL_FILES', "false").lower() == "true"
+TENANT_TIMEOUT_SECONDS = int(os.environ.get('TENANT_TIMEOUT_SECONDS', '14400'))  # 0 disables
 SCUBA_GWS_ARGS = '--outputpath output/{} --config {} --usemetadataserverauth --quiet'
 
 log_client = google.cloud.logging.Client()
@@ -63,7 +64,8 @@ if __name__ == '__main__':
             os.makedirs(f"output/{org}", exist_ok=True)
             
             cmd = "scubagoggles gws " + SCUBA_GWS_ARGS.format(org, config)
-            result = subprocess.run(shlex.split(cmd), check=True, capture_output=True, text=True)
+            result = subprocess.run(shlex.split(cmd), check=True, capture_output=True, text=True,
+                                    timeout=TENANT_TIMEOUT_SECONDS or None)
             if result.stderr is not None and len(result.stderr) > 0:
                 logging.warning(f"(scubagoggles) {result.stderr}")
             logging.info(f"(scubagoggles stdout) {result.stdout}")
@@ -82,9 +84,11 @@ if __name__ == '__main__':
             run_successes += 1
         except Exception as e:
             logging.exception(f"Exception running for org {org}")
-            if isinstance(e, subprocess.CalledProcessError):
+            if isinstance(e, (subprocess.CalledProcessError, subprocess.TimeoutExpired)):
                 if e.stderr is not None and len(e.stderr) > 0:
-                    logging.error(f"(scubagoggles) {e.stderr}")
+                    # TimeoutExpired returns partial output as bytes even with text=True
+                    stderr = e.stderr.decode(errors='replace') if isinstance(e.stderr, bytes) else e.stderr
+                    logging.error(f"(scubagoggles) {stderr}")
 
     logging.info(f"Copying files to {len(OUTPUT_BUCKETS)} GCS bucket(s)")
     rel_paths = glob.glob('output/**', recursive=True)
