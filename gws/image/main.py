@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import shlex
+import signal
 import subprocess
 from datetime import datetime
 
@@ -22,6 +23,19 @@ SCUBA_GWS_ARGS = '--outputpath output/{} --config {} --usemetadataserverauth --q
 
 log_client = google.cloud.logging.Client()
 log_client.setup_logging()
+
+
+class JobTerminated(BaseException):
+    """Raised on SIGTERM, which Cloud Run sends shortly before killing a timed-out task.
+    Subclasses BaseException so the per-org `except Exception` does not swallow it."""
+
+
+def _raise_job_terminated(signum, frame):
+    raise JobTerminated()
+
+
+# Python runs as PID 1 in the container, which ignores SIGTERM unless a handler is installed
+signal.signal(signal.SIGTERM, _raise_job_terminated)
 
 if __name__ == '__main__':
     logging.info(f"ScubaGoggles v{goggles_version}")
@@ -82,6 +96,11 @@ if __name__ == '__main__':
 
             logging.info(f"Finished for: {org}")
             run_successes += 1
+        except JobTerminated:
+            skipped = [os.path.splitext(os.path.basename(c))[0] for c in config_files[config_files.index(config) + 1:]]
+            logging.error(f"Job terminated (likely task timeout) while running org {org}. "
+                          f"Skipped: {', '.join(skipped) or 'none'}")
+            break
         except Exception as e:
             logging.exception(f"Exception running for org {org}")
             if isinstance(e, (subprocess.CalledProcessError, subprocess.TimeoutExpired)):
@@ -89,6 +108,9 @@ if __name__ == '__main__':
                     # TimeoutExpired returns partial output as bytes even with text=True
                     stderr = e.stderr.decode(errors='replace') if isinstance(e.stderr, bytes) else e.stderr
                     logging.error(f"(scubagoggles) {stderr}")
+
+    # Don't abort uploads on SIGTERM; log it and keep uploading until killed
+    signal.signal(signal.SIGTERM, lambda signum, frame: logging.error("Job terminated (likely task timeout) during upload"))
 
     logging.info(f"Copying files to {len(OUTPUT_BUCKETS)} GCS bucket(s)")
     rel_paths = glob.glob('output/**', recursive=True)
