@@ -27,7 +27,7 @@ Registers the ScubaConnect multi-tenant application for a GCCHigh tenant.
 
 .NOTES
 	Author : CISA
-	Version : 1.0
+	Version : 1.0.1
 	The user running this script needs Global Administrator, or Privileged Role Administrator plus
 	Fabric Administrator, to complete all steps.
 	No PowerShell modules are required. Runs on Windows PowerShell 5.1 and PowerShell 7+ on
@@ -128,7 +128,16 @@ function ConvertFrom-JwtPayload([string]$Jwt) {
 }
 
 function Get-ApiErrorMessage($ErrorRecord) {
-	if ($ErrorRecord.ErrorDetails.Message) { $ErrorRecord.ErrorDetails.Message } else { $ErrorRecord.Exception.Message }
+	if ($ErrorRecord.ErrorDetails.Message) { return $ErrorRecord.ErrorDetails.Message }
+	# Windows PowerShell 5.1 often leaves ErrorDetails empty; read the API's error body from the response instead
+	try {
+		$Stream = $ErrorRecord.Exception.Response.GetResponseStream()
+		if ($Stream.CanSeek) { $Stream.Position = 0 }
+		$Text = (New-Object IO.StreamReader($Stream)).ReadToEnd()
+		if ($Text) { return "$($ErrorRecord.Exception.Message) $Text" }
+	}
+	catch { Write-Verbose "Could not read error response body: $_" }
+	$ErrorRecord.Exception.Message
 }
 
 # Gets an access token. The first call per client opens the system browser (OAuth authorization code + PKCE,
@@ -443,7 +452,7 @@ try {
 			}
 			catch {
 				$Attempt++
-				if (-not $GroupCreated -or "$_" -notlike "*BadRequest*" -or $Attempt -ge 30) { throw }
+				if (-not $GroupCreated -or "$_" -notmatch 'Bad ?Request' -or $Attempt -ge 30) { throw }
 				if ($Attempt -eq 1) { Write-Note "Waiting for the new security group to reach Power BI (can take a few minutes)..." }
 				Start-Sleep -Seconds 10
 			}
