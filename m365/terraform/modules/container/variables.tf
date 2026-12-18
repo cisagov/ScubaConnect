@@ -71,6 +71,12 @@ variable "extra_output_container_sas_tokens" {
   }
 }
 
+variable "storage_shared_key_enabled" {
+  default     = true
+  type        = bool
+  description = "If true, shared key (account key) access is allowed on the created storage account"
+}
+
 variable "output_all_files" {
   default     = false
   type        = bool

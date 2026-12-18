@@ -42,14 +42,15 @@ data "local_file" "runner_runbook" {
 
 # Azure Runbook the script itself (see runner_runbook.ps1)
 resource "azurerm_automation_runbook" "runner_book" {
-  name                    = "${var.resource_prefix}-runner-runbook"
-  location                = var.resource_group.location
-  resource_group_name     = var.resource_group.name
-  automation_account_name = azurerm_automation_account.runner_aa.name
-  log_verbose             = "true"
-  log_progress            = "true"
-  description             = "Runbook for starting scheduled ${var.resource_prefix} container instance"
-  runbook_type            = "PowerShell72"
+  name                     = "${var.resource_prefix}-runner-runbook"
+  location                 = var.resource_group.location
+  resource_group_name      = var.resource_group.name
+  automation_account_name  = azurerm_automation_account.runner_aa.name
+  log_verbose              = "true"
+  log_progress             = "true"
+  description              = "Runbook for starting scheduled ${var.resource_prefix} container instance"
+  runbook_type             = "PowerShell"
+  runtime_environment_name = "PowerShell-7.2"
 
   content = data.local_file.runner_runbook.content
 

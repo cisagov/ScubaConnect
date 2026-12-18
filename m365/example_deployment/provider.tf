@@ -12,11 +12,13 @@ terraform {
 }
 
 provider "azurerm" {
-  subscription_id = "TODO-your-subscription-uuid"  # TODO: set your Azure Subscription ID (from `az account show`)
-  environment     = "public"  # Set to "usgovernment" for GCC High
+  subscription_id = "TODO-your-subscription-uuid" # TODO: set your Azure Subscription ID (from `az account show`)
+  environment     = "public"                      # Set to "usgovernment" for GCC High
+  # Use Entra ID (not storage account keys) for blob operations; required if shared key access is disabled
+  storage_use_azuread = true
   features {}
 }
 
 provider "azuread" {
-  environment = "public"  # Set to "usgovernment" for GCC High
+  environment = "public" # Set to "usgovernment" for GCC High
 }

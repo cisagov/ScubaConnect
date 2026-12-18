@@ -1,8 +1,8 @@
 data "azurerm_client_config" "current" {}
 
 locals {
-  is_us_gov    = startswith(lower(var.resource_group.location), "usgov")
-  aad_endpoint = local.is_us_gov ? "https://login.microsoftonline.us" : "https://login.microsoftonline.com"
+  is_us_gov       = startswith(lower(var.resource_group.location), "usgov")
+  aad_endpoint    = local.is_us_gov ? "https://login.microsoftonline.us" : "https://login.microsoftonline.com"
   container_types = toset(["scheduled", "adhoc"])
 }
 
@@ -13,17 +13,11 @@ resource "azurerm_user_assigned_identity" "container_mi" {
 }
 
 
-resource "azurerm_key_vault_access_policy" "mi_kv_access" {
-  key_vault_id = var.cert_info.vault_id
-  tenant_id    = data.azurerm_client_config.current.tenant_id
-  object_id    = azurerm_user_assigned_identity.container_mi.principal_id
-
-  certificate_permissions = [
-    "Get", "List"
-  ]
-  secret_permissions = [
-    "Get"
-  ]
+# Allows the container to read the app certificate (stored as a Key Vault secret)
+resource "azurerm_role_assignment" "mi_kv_role" {
+  scope                = var.cert_info.vault_id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.container_mi.principal_id
 }
 
 # Azure Container Instances to run the ScubaGear container
@@ -103,7 +97,7 @@ resource "azurerm_container_group" "aci" {
     ignore_changes = [tags]
   }
 
-  depends_on = [azurerm_key_vault_access_policy.mi_kv_access]
+  depends_on = [azurerm_role_assignment.mi_kv_role]
 }
 
 

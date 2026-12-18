@@ -93,7 +93,7 @@ variable "prefix_override" {
   default     = null
   type        = string
   description = "Prefix for resource names. If null, one will be generated from app_name"
-    validation {
+  validation {
     condition     = var.prefix_override == null || (length(var.prefix_override) <= 17 && length(var.prefix_override) > 1)
     error_message = "Prefix override cannot exceed 17 characters due to resource name limits"
   }
@@ -154,6 +154,15 @@ variable "extra_output_container_sas_tokens" {
       Each SAS token corresponds to the URL at the same index. Use empty string "" for containers using service principal.
     EOT
   }
+}
+
+variable "storage_shared_key_enabled" {
+  default     = true
+  type        = bool
+  description = <<-EOT
+    If true, shared key (account key) access is allowed on the created storage account.
+    ScubaConnect does not require shared keys. If false, users accessing storage (e.g., uploading configs, Power BI) must use Entra ID with an appropriate Storage Blob Data role
+  EOT
 }
 
 variable "tenants_dir_path" {

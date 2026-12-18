@@ -43,6 +43,25 @@ Before deploying GearConnect, the following will need to be installed on your ma
 
 It is expected that this code is deployed by a user with administrator privledges. 
 
+[#environment-requirements]
+==== Environment Requirements
+
+Permissions::
+The identity running Terraform must be able to create role assignments (e.g., `Owner` or `User Access Administrator`).
+Terraform grants itself `Key Vault Administrator` on the created Key Vault and `Storage Blob Data Contributor` on the created storage account.
+If a 403 occurs shortly after role assignments are created, wait a few minutes and run `terraform apply` again.
+
+Network access::
+Terraform reads and writes Key Vault and Azure Storage directly, so the machine running Terraform must be able to reach:
+* `<vault-name>.vault.azure.net` (`<vault-name>.vault.usgovcloudapi.net` for GCC High)
+* `<account-name>.blob.core.windows.net` (`<account-name>.blob.core.usgovcloudapi.net` for GCC High)
++
+If `vnet` is set, network access to these resources is denied by default and allowed from the container subnet and `allowed_access_ip_list`, so the IP of the machine running Terraform must be included in `allowed_access_ip_list`.
+
+Storage shared key access::
+Set `storage_use_azuread = true` in the `azurerm` provider block (included in the example `provider.tf`) so Terraform uses Entra ID rather than account keys.
+If shared key access is disabled on storage accounts by policy, also set `storage_shared_key_enabled = false`.
+
 [#deploy]
 === Deploying with Terraform
 
@@ -54,6 +73,7 @@ It is expected that this code is deployed by a user with administrator privledge
 .. This will be your working directory where you customize and run Terraform
 
 . **Configure your deployment**
+.. Review <<environment-requirements>> if deploying in an environment with Azure Policy or network restrictions
 .. Edit `provider.tf` and set:
 ... `subscription_id` — your Azure Subscription ID (find with `az account show`)
 ... `environment` — use `"public"` for commercial/GCC, or `"usgovernment"` for GCC High (set in both provider blocks)
@@ -129,6 +149,8 @@ For each container, either:
 2. Provide a corresponding SAS token in extra_output_container_sas_tokens (matched by list index)
 `extra_output_container_sas_tokens` (list(string)) [default=[]]::: Optional SAS tokens for extra output containers. Must match the order of extra_output_container_urls.
 Use empty string "" for containers that use service principal authentication.
+`storage_shared_key_enabled` (bool) [default=True]::: If true, shared key (account key) access is allowed on the created storage account.
+ScubaConnect does not require shared keys. If false, users accessing storage (e.g., uploading configs, Power BI) must use Entra ID with an appropriate Storage Blob Data role
 `tenants_dir_path` (string) [default=./tenants]::: Relative path to directory containing tenant configuration files in yaml
 `container_registry` (object) [default=None]::: Credentials for logging into registry with container image
 `container_image` (string) [default=ghcr.io/cisagov/scubaconnect-m365:latest]::: Docker image to use for running ScubaGear.
@@ -153,6 +175,8 @@ It will perform the following steps (note that the required permissions/roles co
 
 Once completed, upload a ScubaGear configuration file to the `input_storage_container_url` named `<tenant_fqdn>.yaml` (e.g., `myorg.onmicrosoft.com.yaml`).
 You may upload the file directly to Azure Storage, or place it in your deployment directory's `tenants/` folder and run `terraform apply`.
+If shared key access is disabled on the storage account (see `storage_shared_key_enabled`), uploading directly requires a Storage Blob Data Contributor role assignment and Entra ID authentication (e.g., `--auth-mode login` with `az storage blob upload`).
+The identity that runs Terraform is granted this role automatically.
 Refer to the https://github.com/cisagov/ScubaGear/blob/main/docs/configuration/configuration.md#scuba-compliance-use[ScubaGear Configuration File documentation] for details on creating the configuration file.
 
 Repeat these steps for each tenant in a multi-tenant architecture.
